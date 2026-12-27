@@ -17,7 +17,7 @@ scroll edge effect completely, and there is no reason to reach for the palette a
 **The real use case (Level 5) can also be matched with public API, as far as the picker's position
 goes.** But `UIScrollEdgeElementContainerInteraction` covers only the edge effect. Restructuring the
 screen, the inset, following the stretch, and hiding during search are all hand-written in the app,
-and even then the material and the edge line at the bottom of the bar do not match the palette.
+and even then the picker's material does not match the palette.
 
 One position remains out of reach: above the title (Level 4).
 
@@ -27,7 +27,7 @@ One position remains out of reach: above the title (Level 4).
 | 2 | Make the custom bar occupy layout space | △ Position and size match by hand (requires restructuring the screen), but the material does not | ✅ Automatic |
 | 3 | Stay in the right order relative to a large title | △ Matches if the bar's frame is re-read on every scroll; otherwise stretching puts the picker above the title | ✅ Order holds |
 | 4 | Compose with a stacked search bar | ✗ Only one possible position, below the search bar. Hiding during search can be matched by hand | ✅ Two slots: above the title and below the search bar |
-| 5 | **The real use case** (Level 3, plus below the search bar from Level 4) | △ Position matches once all the handwork from Levels 2–4 is done, but the material and the edge line do not | ✅ Automatic |
+| 5 | **The real use case** (Level 3, plus below the search bar from Level 4) | △ Position matches once all the handwork from Levels 2–4 is done, but the material does not | ✅ Automatic |
 
 ### Where the positions diverge
 
@@ -70,8 +70,11 @@ out and draws**, so that this reproduction does not have to be written and maint
 screen.
 
 The material diverges already at Level 2. Inside the palette the picker participates in the
-navigation bar's glass; in a container outside the bar it renders as an ordinary opaque control,
-with a hard edge-effect line appearing at the bottom of the bar.
+navigation bar's glass; in a container outside the bar it renders as an ordinary opaque control.
+
+The edge line at the bottom of the bar can be removed with public API. With the list's
+`topEdgeEffect.style` left at `.automatic`, the line appears only in the public API version; setting
+`.soft` removes it. This repository sets `.soft` in both versions.
 
 ## The two APIs
 
@@ -134,8 +137,7 @@ Run **`Lv5 Public △`** and **`Lv5 Palette`** side by side and walk through the
 3. Scroll up until the large title goes inline.
 4. Activate the search field, then dismiss it (as in Level 4, the picker hides during search and
    comes back afterwards).
-5. Compare the picker's material, and the edge line at the bottom of the bar once scrolled
-   (as in Level 2).
+5. Compare the picker's material (as in Level 2).
 
 This is a large title, a stacked search bar, and a picker directly below it: the pattern used by
 Music, Photos, Mail and Fitness.
@@ -157,6 +159,9 @@ during search.** They show what happens when the custom bar is only pinned to th
 area. With the current code the picker stays below the title and search bar while stretching, and
 hides during search.
 
+All recordings also predate setting `topEdgeEffect.style` to `.soft`. The edge line that shows at the
+bottom of the bar when the public API version scrolls no longer appears with the current code.
+
 #### Level 1 — Scrolling brings the edge effect up behind the picker
 
 | Public API |
@@ -165,7 +170,7 @@ hides during search.
 
 Full-resolution video: [lv1-public.mp4](Docs/lv1-public.mp4)
 
-#### Level 2 — Same position and size; compare the picker's material and whether an edge line appears under the bar
+#### Level 2 — Same position and size; compare the picker's material
 
 | Public API | Palette |
 |---|---|
