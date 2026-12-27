@@ -16,6 +16,9 @@ class ListViewController: UICollectionViewController {
 
   private let titleText: String
 
+  /// スクロールのたびに呼ばれる。公開 API 版がカスタムバーの位置を直すために使う。palette 版では不要。
+  var onScroll: (() -> Void)?
+
   init(title: String = "Title") {
     self.titleText = title
     super.init(collectionViewLayout: UICollectionViewLayout())
@@ -37,6 +40,10 @@ class ListViewController: UICollectionViewController {
     Task {
       await applyInitialSnapshot()
     }
+  }
+
+  override func scrollViewDidScroll(_ scrollView: UIScrollView) {
+    onScroll?()
   }
 
   private static func makeLayout() -> UICollectionViewLayout {

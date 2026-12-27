@@ -13,47 +13,61 @@ achieve what the request asks for. This repository implements the same UI with b
 
 **For Level 1, the advice is correct.** `UIScrollEdgeElementContainerInteraction` handles the
 scroll edge effect completely, and there is no reason to reach for the palette at that level.
-Level 2 is also workable with public API, at a cost.
 
-The problem is Levels 3 and 4.
+**The real use case (Level 5) can also be matched with public API, as far as the picker's position
+goes.** But `UIScrollEdgeElementContainerInteraction` covers only the edge effect. Restructuring the
+screen, the inset, following the stretch, and hiding during search are all hand-written in the app,
+and even then the material and the edge line at the bottom of the bar do not match the palette.
+
+One position remains out of reach: above the title (Level 4).
 
 | Level | Goal | `UIScrollEdgeElementContainerInteraction` | `_UINavigationBarPalette` |
 |---|---|---|---|
 | 1 | Apply the scroll edge effect behind a custom bar | ✅ **Works** — this is what the API is for | — |
 | 2 | Make the custom bar occupy layout space | △ Position and size match by hand (requires restructuring the screen), but the material does not | ✅ Automatic |
-| 3 | Stay in the right order relative to a large title | ✗ Stretching puts the picker above the title | ✅ Order holds |
-| 4 | Compose with a stacked search bar | ✗ Only one possible position, and no visibility control | ✅ Two slots: above the title and below the search bar |
-| 5 | **The real use case** (Levels 3 + 4) | ✗ | ✅ |
+| 3 | Stay in the right order relative to a large title | △ Matches if the bar's frame is re-read on every scroll; otherwise stretching puts the picker above the title | ✅ Order holds |
+| 4 | Compose with a stacked search bar | ✗ Only one possible position, below the search bar. Hiding during search can be matched by hand | ✅ Two slots: above the title and below the search bar |
+| 5 | **The real use case** (Level 3, plus below the search bar from Level 4) | △ Position matches once all the handwork from Levels 2–4 is done, but the material and the edge line do not | ✅ Automatic |
 
-### The dividing line is whether the navigation bar is in motion
-
-That single question separates the levels with a gap from the ones without.
+### Where the positions diverge
 
 Pin a custom bar to the top of the safe area, push the list's inset down by the custom bar's own
 height, and the resting position matches the palette version. That holds after the bar's height
 changes too: after a large title collapses, after search activates or dismisses, after the bar is
-hidden or shown, the coordinates match the palette version to the point (measured on an iOS 27.3
+hidden and shown again, the coordinates match the palette version to the point (measured on an iOS 27.3
 simulator). The inset is only the custom bar's own height; the navigation bar's share reaches the
 child through the parent's safe area.
 
-What goes wrong is the bar in motion.
+With the custom bar only pinned to the top of the safe area, these cases diverge.
 
 - Stretching downward, the bar grows but the safe area does not. Stretching Level 5 by 102pt moved
   the bar's bottom edge from 222 to 324 while the top of the safe area stayed at 222.
-- During the search dismissal animation and while the bar hides or shows, the custom bar does not
-  move with the bar.
+  This can be compensated for by hand (see below).
+- During search the palette hides, while a custom bar left alone stays. The public API version hides
+  and restores it from `UISearchControllerDelegate` callbacks, which matches the positions.
+- When the bar is hidden, the palette goes with it, while the custom bar stays on screen. The public
+  API version in this repository does not match the palette here.
 
-It breaks as an inversion of order. When the bar grows, what is inside it — the title, the search
-bar — travels down with it, while a custom bar outside the bar stays where the safe area puts it.
-The result reads picker, title, search bar from the top: the one piece that should belong to the
+Left alone, the stretch shows up as an inversion of order. When the bar grows, what is inside it —
+the title, the search bar — travels down with it, while a custom bar outside the bar stays
+where the safe area puts it. The result reads picker, title, search bar from the top: the one piece that should belong to the
 bar is the one left above everything else.
+
+The public API version compensates by re-reading `navigationBar.frame` on every scroll and moving
+the custom bar down by however much the bar has stretched. On an iOS 27.3 simulator, the picker
+stayed on the bar's bottom edge in every frame of the stretch at Levels 3 and 5. No public API
+reports a change in the bar's height, so when to re-read the frame, and when the frame can be
+trusted, are both left to the app. After scrolling in landscape on iPhone Duo, for example, the
+bar's frame ends at 80 while the safe area starts at 26, and following the frame as is would put
+the picker 54pt too low.
 
 Where the height does not change, no difference appears. Push/pop was tested too: despite the
 difference in ownership — the palette belongs to `UINavigationItem`, the custom bar is a subview of
 the view controller's view — nothing visible came of it, so it is not kept as a level.
 
-What FB22730304 asks for is therefore not a visual effect, but **a way to be a component that the
-navigation bar itself lays out**.
+What FB22730304 asks for is therefore **a way to be a component that the navigation bar itself lays
+out and draws**, so that this reproduction does not have to be written and maintained screen by
+screen.
 
 The material diverges already at Level 2. Inside the palette the picker participates in the
 navigation bar's glass; in a container outside the bar it renders as an ordinary opaque control,
@@ -103,23 +117,25 @@ Open `Package.swift` in Xcode 27 or later and run the Xcode Previews in
 |---|---|
 | `Lv1 Public ✅` | What the public API does achieve — scroll to see the effect (no palette version needed) |
 | `Lv2 Public △` / `Lv2 Palette` | Achievable by hand, at a cost |
-| `Lv3 Public ✗` / `Lv3 Palette` | Large title |
+| `Lv3 Public △` / `Lv3 Palette` | Large title. Position can be matched by hand |
 | `Lv4 Public ✗` / `Lv4 Palette (bottom)` / `Lv4 Palette (top)` | Search bar. The palette's two slots are shown separately |
-| `Lv5 Public ✗` / `Lv5 Palette` | **The real use case. This pair alone shows the whole picture** |
+| `Lv5 Public △` / `Lv5 Palette` | **The real use case. This pair alone shows the whole picture**, except the slot above the title (Level 4) |
 
 Each level's goal, result, verdict and reproduction steps are documented at the top of the
 corresponding source file (in Japanese).
 
 ### Start here
 
-Run **`Lv5 Public ✗`** and **`Lv5 Palette`** side by side and walk through them in this order:
+Run **`Lv5 Public △`** and **`Lv5 Palette`** side by side and walk through them in this order:
 
 1. At rest, compare where the picker sits relative to the search field.
-2. Stretch downward and watch whether the title and search bar pass under the picker
-   (the same thing Level 3 shows).
+2. Stretch downward and check that both keep the order title, search bar, picker
+   (as in Level 3).
 3. Scroll up until the large title goes inline.
-4. Activate the search field, then dismiss it (as in Level 4, the picker stays visible during
-   search and comes away from the bar while the dismissal animates).
+4. Activate the search field, then dismiss it (as in Level 4, the picker hides during search and
+   comes back afterwards).
+5. Compare the picker's material, and the edge line at the bottom of the bar once scrolled
+   (as in Level 2).
 
 This is a large title, a stacked search bar, and a picker directly below it: the pattern used by
 Music, Photos, Mail and Fitness.
@@ -135,6 +151,11 @@ can carry. Sampling 60fps straight down to 50 drops one frame in six on an uneve
 reads as judder, so the levels that do not already change speed are stretched by 1.2x first and
 then taken at 50fps. Nothing is dropped; the trade is that they play at 83% of real speed.
 All files live in `Docs/`.
+
+**The public API recordings for Levels 3, 4 and 5 predate the stretch compensation and the hiding
+during search.** They show what happens when the custom bar is only pinned to the top of the safe
+area. With the current code the picker stays below the title and search bar while stretching, and
+hides during search.
 
 #### Level 1 — Scrolling brings the edge effect up behind the picker
 
@@ -221,9 +242,9 @@ bottomPalette.preferredHeight = scenario.barHeight
 navigationItem._bottomPalette = bottomPalette
 ```
 
-The public API version needs four steps — re-hosting the list as a child view controller,
-constraints, the interaction, and a manual inset — of which the public API covers only one
-(see comments 1–4 in `PublicAPIViewController.swift`).
+The public API version needs six steps — re-hosting the list as a child view controller,
+constraints, the interaction, a manual inset, hiding during search, and following the stretch — of
+which the public API covers only one (see comments 1–6 in `PublicAPIViewController.swift`).
 
 ## What is being requested
 
@@ -257,3 +278,5 @@ var bottomPalette: UINavigationBarPalette?
 - The recordings were made on an iOS 27.0 simulator
 - Coordinates were measured with Xcode 27.3 (27C5035i) on an iOS 27.3 simulator (iPhone 18 Pro);
   the stretch and the collapse were driven by XCUITest drags, which are real touch events
+- The stretch compensation, hiding during search and iPhone Duo landscape were measured with
+  Xcode 27.3 (27C47) on iOS 27.3 simulators

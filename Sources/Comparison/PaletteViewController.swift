@@ -8,7 +8,7 @@ import UIKitCorePrivate
 /// そのため以下はすべてバー側が面倒を見ており、このクラスには一切の帳尻合わせがありません。
 ///
 /// - セーフエリアへの算入（バーの高さに含まれる、Level 2）
-/// - ラージタイトル折りたたみ中の追従（Level 3）
+/// - ラージタイトルを引き伸ばしている間の追従（Level 3）
 /// - stacked 検索バーとの上下関係（Level 4）
 @available(iOS 18.0, *)
 final class PaletteViewController: ListViewController {
