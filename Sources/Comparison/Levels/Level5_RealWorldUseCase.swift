@@ -12,7 +12,8 @@ import UIKit
 //   handwork and most of what still differs.
 //
 // Verdict: **Partly achievable.** The position can be matched by hand, but the picker's material
-//   does not match. The picker also does not hide together with the navigation bar.
+//   does not match. The picker also does not hide together with the navigation bar, and the large
+//   title can stop partway open (step 5).
 //
 // How to check (put both previews side by side and go in this order):
 //   1. At rest, compare where the picker sits relative to the search field.
@@ -20,7 +21,10 @@ import UIKit
 //   3. Scroll up until the large title goes inline.
 //   4. Activate the search field, then dismiss it. The picker hides during search and comes back
 //      afterwards (as in Level 4).
-//   5. Compare the picker's material (as in Level 2).
+//   5. Collapse the large title, drag back, and let go shortly before it is fully open. The palette
+//      version finishes opening; the public API version stops where you let go. The extra top inset
+//      that makes room for the picker causes this (comment 4 in `PublicAPIViewController`).
+//   6. Compare the picker's material (as in Level 2).
 
 /// Level 5, public API version.
 @available(iOS 26.0, *)
