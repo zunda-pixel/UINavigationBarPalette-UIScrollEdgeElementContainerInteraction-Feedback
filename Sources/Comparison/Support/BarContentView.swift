@@ -19,14 +19,27 @@ final class BarContentView: UIView {
     segmentedControl.translatesAutoresizingMaskIntoConstraints = false
     addSubview(segmentedControl)
 
+    // 左右の端は、余白と safeArea の大きいほうに合わせる（`insetGrouped` リストのカードと同じ決め方）。
+    // iPhone Duo では片側だけに縦のバーの領域があり、余白だけではその下に潜り込む。
+    let leading = segmentedControl.leadingAnchor.constraint(
+      equalTo: leadingAnchor,
+      constant: BarMetrics.horizontalMargin
+    )
+    let trailing = segmentedControl.trailingAnchor.constraint(
+      equalTo: trailingAnchor,
+      constant: -BarMetrics.horizontalMargin
+    )
+    leading.priority = .defaultHigh
+    trailing.priority = .defaultHigh
+
     NSLayoutConstraint.activate([
+      leading,
+      trailing,
       segmentedControl.leadingAnchor.constraint(
-        equalTo: leadingAnchor,
-        constant: BarMetrics.horizontalMargin
+        greaterThanOrEqualTo: safeAreaLayoutGuide.leadingAnchor
       ),
       segmentedControl.trailingAnchor.constraint(
-        equalTo: trailingAnchor,
-        constant: -BarMetrics.horizontalMargin
+        lessThanOrEqualTo: safeAreaLayoutGuide.trailingAnchor
       ),
       segmentedControl.topAnchor.constraint(
         equalTo: topAnchor,

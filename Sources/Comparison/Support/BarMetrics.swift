@@ -5,6 +5,7 @@ import CoreGraphics
 /// 両者の余白が構造的に一致することを、この 1 箇所で担保しています。
 enum BarMetrics {
   /// ピッカーの左右マージン。`insetGrouped` リストのカードと揃えています。
+  /// safeArea のほうが大きい側では、safeArea の端に合わせます（`BarContentView` を参照）。
   static let horizontalMargin: CGFloat = 20
 
   /// ピッカーの上マージン。
