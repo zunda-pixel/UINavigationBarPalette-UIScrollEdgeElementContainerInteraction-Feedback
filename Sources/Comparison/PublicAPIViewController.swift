@@ -92,6 +92,8 @@ final class PublicAPIViewController: UIViewController {
     //    Only the custom bar's own height is set here. The navigation bar's height reaches the child
     //    through the parent's safe area, so this value does not go stale when the bar's height changes.
     //    It only needs updating when the custom bar's own height changes.
+    //    The inset has a side effect at Level 5: letting go of a drag shortly before the large title
+    //    is fully open leaves it there instead of finishing. `contentInset` does the same.
     listViewController.additionalSafeAreaInsets.top = scenario.barHeight
 
     if scenario.usesSearchController {
