@@ -1,15 +1,15 @@
 import UIKit
 import UIKitCorePrivate
 
-/// `_UINavigationBarPalette` による実装（参照実装）。
+/// Implementation using `_UINavigationBarPalette` (the reference).
 ///
-/// palette は `UINavigationItem` が所有し、`_UINavigationBarLayoutParticipating`
-/// （`-updateLayoutData:layoutWidth:`）として `UINavigationBar` が自身の一部としてレイアウトします。
-/// そのため以下はすべてバー側が面倒を見ており、このクラスには一切の帳尻合わせがありません。
+/// The palette is owned by `UINavigationItem`, and `UINavigationBar` lays it out as part of itself
+/// through `_UINavigationBarLayoutParticipating` (`-updateLayoutData:layoutWidth:`). The bar takes care
+/// of everything below, so this class has nothing to reconcile.
 ///
-/// - セーフエリアへの算入（バーの高さに含まれる、Level 2）
-/// - ラージタイトルを引き伸ばしている間の追従（Level 3）
-/// - stacked 検索バーとの上下関係（Level 4）
+/// - Counting toward the safe area (it is part of the bar's height, Level 2)
+/// - Following while a large title stretches (Level 3)
+/// - Its order relative to a stacked search bar (Level 4)
 @available(iOS 18.0, *)
 final class PaletteViewController: ListViewController {
   private let scenario: Scenario
@@ -27,11 +27,11 @@ final class PaletteViewController: ListViewController {
   override func viewDidLoad() {
     super.viewDidLoad()
 
-    // 実装はこれだけ。画面構造の変更も、インセットの手計算も不要。
+    // This is the whole implementation. No restructuring, and no insets to work out.
     //
-    // palette は contentView を横いっぱいに広げるため、左右の余白は contentView 側で与える。
-    // `_contentViewMarginType` という非公開プロパティがあるが、値 0〜5 を試しても
-    // 観測可能な変化はなかった（詳細は README の「調査メモ」を参照）。
+    // The palette stretches contentView to the full width, so contentView supplies the side margins.
+    // There is a private `_contentViewMarginType` property, but trying values 0–5 produced no
+    // observable change.
     if scenario.usesBottomPalette {
       let bottomPalette = _UINavigationBarPalette(contentView: BarContentView())!
       bottomPalette.preferredHeight = scenario.barHeight
@@ -43,8 +43,8 @@ final class PaletteViewController: ListViewController {
       navigationItem.preferredSearchBarPlacement = .stacked
     }
 
-    // palette はナビゲーションバーの中に上下 2 つのスロットを持つ。
-    // 公開 API 側にはどちらの相当物もない。
+    // The palette has two slots inside the navigation bar, top and bottom.
+    // Public API has no equivalent of either.
     if scenario.usesTopPalette {
       let topPalette = _UINavigationBarPalette(
         contentView: BarContentView(items: ["Newest", "Oldest"])

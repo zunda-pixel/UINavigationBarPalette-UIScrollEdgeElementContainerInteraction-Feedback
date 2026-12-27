@@ -1,30 +1,29 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Level 1 — スクロールエッジエフェクト　✅ 公開 API で実現できる
+// MARK: - Level 1 — Scroll edge effect  ✅ Works with public API
 //
-// やりたいこと:
-//   スクロールビューの上に重ねたカスタムバーの背後で、システム標準の可変ブラーと
-//   グラデーションがかかってほしい。
+// Goal:
+//   Behind a custom bar overlaid on a scroll view, show the system's standard variable blur and
+//   gradient.
 //
-// 結果:
-//   `UIScrollEdgeElementContainerInteraction` で完全に実現できる。コンテナの子要素
-//   （ラベル・画像・コントロール）がエフェクトの形状に自動で反映されるところまで含めて、
-//   これはまさにこの API のための用途である。
+// Result:
+//   `UIScrollEdgeElementContainerInteraction` does this completely, including shaping the effect
+//   automatically to the container's descendants (labels, images, controls). This is exactly what
+//   the API is for.
 //
-// 判定: **ギャップなし。** この Level については Apple の案内は正しい。
+// Verdict: **No gap.** Apple's advice is correct for this level.
 //
-// 確認手順:
-//   スクロールして、コンテンツがピッカーの背後を通るときにブラーとグラデーションが
-//   かかることを確認する。静止状態ではコンテンツがバーの下から始まるため、
-//   エフェクトはスクロールして初めて見える。
+// How to check:
+//   Scroll, and confirm that the blur and gradient appear as content passes behind the picker. At
+//   rest the content starts below the bar, so the effect only shows once you scroll.
 //
-// 備考:
-//   この Level では palette を使う理由がないため、palette 版のプレビューは用意していない。
-//   同じ構成の palette 版を見たい場合は `Lv2 Palette` を参照。
-//   Level 2 は、この結果を得るために公開 API 側が何を払っているかを見る Level である。
+// Notes:
+//   There is no reason to use the palette at this level, so there is no palette preview. To see the
+//   same layout with the palette, use `Lv2 Palette`.
+//   Level 2 looks at what the public API version pays to get this result.
 
-/// Level 1: エッジエフェクトが機能することの確認。
+/// Level 1: confirms that the edge effect works.
 @available(iOS 26.0, *)
 #Preview("Lv1 Public ✅") {
   makeNavigationController(

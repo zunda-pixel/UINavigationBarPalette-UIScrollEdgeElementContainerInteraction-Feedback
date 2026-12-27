@@ -1,13 +1,14 @@
 import UIKit
 
-/// ピッカーに余白を与えるコンテナ。
+/// A container that gives the picker its margins.
 ///
-/// palette は `contentView` をバーの幅いっぱいに広げるため、余白はこちら側で与える必要があります。
-/// palette 版と公開 API 版で余白を完全に揃えるため、両者ともこのビューを経由します。
+/// The palette stretches `contentView` to the bar's full width, so the margins have to be supplied
+/// here. Both the palette version and the public API version go through this view, so their margins
+/// match exactly.
 ///
-/// 上下も制約で留めているのは、このビュー自身の縦の内容サイズを確定させるためです。
-/// centerY だけで留めるとピッカーがコンテナの高さいっぱいまで引き伸ばされ、
-/// カプセルの角が崩れて描画されます。
+/// The top and bottom are constrained too, to give this view a definite vertical content size. With
+/// only centerY, the picker stretches to the container's full height and its capsule corners are drawn
+/// distorted.
 @available(iOS 13.0, *)
 final class BarContentView: UIView {
   let segmentedControl: FilterSegmentedControl
@@ -19,8 +20,9 @@ final class BarContentView: UIView {
     segmentedControl.translatesAutoresizingMaskIntoConstraints = false
     addSubview(segmentedControl)
 
-    // 左右の端は、余白と safeArea の大きいほうに合わせる（`insetGrouped` リストのカードと同じ決め方）。
-    // iPhone Duo では片側だけに縦のバーの領域があり、余白だけではその下に潜り込む。
+    // Each side uses the larger of the margin and the safe area, the way an `insetGrouped` list places
+    // its cards. On iPhone Duo a vertical bar occupies one side only, and with the margin alone the
+    // picker would run underneath it.
     let leading = segmentedControl.leadingAnchor.constraint(
       equalTo: leadingAnchor,
       constant: BarMetrics.horizontalMargin

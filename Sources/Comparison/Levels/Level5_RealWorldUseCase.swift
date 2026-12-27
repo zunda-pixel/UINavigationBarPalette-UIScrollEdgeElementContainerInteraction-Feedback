@@ -1,27 +1,28 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Level 5 — 実際のユースケース（FB22730304）　△ 位置は手作業で実現できる
+// MARK: - Level 5 — The real use case (FB22730304)  △ Position achievable by hand
 //
-// やりたいこと:
-//   ラージタイトル ＋ stacked 検索バー ＋ その直下のピッカー。
-//   Music / Photos / Mail / Fitness が採用しているパターンであり、
-//   FB22730304 のアプリが必要としているものそのもの。
+// Goal:
+//   A large title, a stacked search bar, and a picker directly below it.
+//   This is the pattern Music, Photos, Mail and Fitness use, and exactly what the app behind
+//   FB22730304 needs.
 //
-//   これは Level 3 と Level 4（検索バーの下）が同時に起きる構成であり、この 1 組だけで
-//   手作業の量と、それでも残る差のほとんどを確認できる。
+//   It combines Level 3 with Level 4 (below the search bar), so this pair alone shows most of the
+//   handwork and most of what still differs.
 //
-// 判定: **部分的に可能。** 位置は手作業で揃うが、ピッカーのマテリアルは揃わない。
-//   また、ナビゲーションバーを隠してもピッカーは一緒に隠れない。
+// Verdict: **Partly achievable.** The position can be matched by hand, but the picker's material
+//   does not match. The picker also does not hide together with the navigation bar.
 //
-// 確認手順（両プレビューを並べて、この順に操作する）:
-//   1. 静止状態で、ピッカーが検索フィールドに対してどこに座っているかを比較する。
-//   2. 下へ引き伸ばして、タイトル → 検索バー → ピッカーの順が両者で保たれるかを見る（Level 3 と同じ）。
-//   3. 上へ送ってラージタイトルが通常タイトルに変わるまでスクロールする。
-//   4. 検索フィールドを起動し、解除する。検索中はピッカーが隠れ、解除すると戻る（Level 4 と同じ）。
-//   5. ピッカーの質感を比べる（Level 2 と同じ）。
+// How to check (put both previews side by side and go in this order):
+//   1. At rest, compare where the picker sits relative to the search field.
+//   2. Stretch downward and check that both keep the order title, search bar, picker (as in Level 3).
+//   3. Scroll up until the large title goes inline.
+//   4. Activate the search field, then dismiss it. The picker hides during search and comes back
+//      afterwards (as in Level 4).
+//   5. Compare the picker's material (as in Level 2).
 
-/// Level 5 公開 API 版。
+/// Level 5, public API version.
 @available(iOS 26.0, *)
 #Preview("Lv5 Public △") {
   makeNavigationController(
@@ -36,7 +37,7 @@ import UIKit
   )
 }
 
-/// Level 5 palette 版。
+/// Level 5, palette version.
 @available(iOS 18.0, *)
 #Preview("Lv5 Palette") {
   makeNavigationController(

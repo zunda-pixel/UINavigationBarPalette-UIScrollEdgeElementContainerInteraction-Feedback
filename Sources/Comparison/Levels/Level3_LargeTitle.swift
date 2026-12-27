@@ -1,43 +1,48 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Level 3 — ラージタイトルとの前後関係　△ 手作業で実現できる
+// MARK: - Level 3 — Order relative to a large title  △ Achievable by hand
 //
-// やりたいこと:
-//   `prefersLargeTitles` が有効な画面で、カスタムバーがラージタイトルの下に位置し続けてほしい。
+// Goal:
+//   On a screen with `prefersLargeTitles` enabled, the custom bar should stay below the large title.
 //
-// 結果:
-//   カスタムバーを safeArea の上端に固定しただけでは、下へ引き伸ばすと前後関係が入れ替わる。
-//   タイトルはバーと一緒に下へ移動するが、バーの外にあるカスタムバーは safeArea が決めた
-//   位置に留まるため、上から **ピッカー → タイトル** の順になる。
+// Result:
+//   With the custom bar only pinned to the top of the safe area, stretching downward inverts the
+//   order. The title moves down with the bar, while the custom bar outside it stays where the safe
+//   area puts it, so from the top the order becomes **picker, title**.
 //
-//   引き伸ばしている間、バーは伸びるが safeArea は変わらない。iOS 27.3 シミュレータで
-//   102pt 引き伸ばしたとき、バーの下端は 168 → 270 に動き、safeArea の上端は 168 のままだった。
+//   While stretching, the bar grows but the safe area does not. Stretched by 102pt on an iOS 27.3
+//   simulator, the bar's bottom edge moved from 168 to 270 while the top of the safe area stayed at
+//   168.
 //
-//   そこで公開 API 版は、スクロールのたびにレイアウトを予約し、`navigationBar.frame` を読み直して
-//   カスタムバーをバーの下端へ動かしている（`PublicAPIViewController` のコメント 6）。
-//   これで引き伸ばしている間も、ピッカーは全フレームでバーの下端に一致する。
-//   ただし次の点は自分で面倒を見る必要がある。
+//   The public API version therefore schedules a layout on every scroll, re-reads
+//   `navigationBar.frame`, and moves the custom bar to the bar's bottom edge (comment 6 in
+//   `PublicAPIViewController`). With that, the picker matches the bar's bottom edge in every frame
+//   of the stretch. The app has to take care of the following itself.
 //
-//   - スクロールの通知の中で frame を読むと 1 フレーム古く、最大 20pt ほどずれる。
-//   - 追従は引き伸ばし中に限る必要がある。バーを隠した後や iPhone Duo の横向きでスクロールした後は、
-//     バーの frame の下端が safeArea の上端と一致せず、frame に合わせるとピッカーがずれる。
+//   - Reading the frame inside the scroll callback gives the previous frame's value, which is off by
+//     up to about 20pt.
+//   - The bar must be followed only while stretched. After the bar is hidden, or after scrolling in
+//     landscape on iPhone Duo, the bottom of the bar's frame does not match the top of the safe
+//     area, and following the frame would misplace the picker.
 //
-//   逆に、上へ送ってラージタイトルを折りたたむ間は safeArea が毎フレーム追従するので、
-//   ピッカーはバーの下端から離れない。Level 2 の手動インセットもカスタムバー自身の高さなので、
-//   バーの高さが変わっても古くならない。
+//   In the other direction, while a large title collapses as you scroll up, the safe area follows in
+//   every frame, so the picker never leaves the bar's bottom edge. The manual inset from Level 2 is
+//   the custom bar's own height, so it does not go stale when the bar's height changes.
 //
-// 判定: **部分的に可能。** 位置は手作業で揃うが、マテリアルは Level 2 と同じく揃わない。
+// Verdict: **Partly achievable.** The position can be matched by hand; the material does not match,
+//   as in Level 2.
 //
-// 確認手順:
-//   下へスクロールして引き伸ばし、ピッカーとタイトルの上下がどうなるかを両者で比べる。
+// How to check:
+//   Scroll down to stretch, and compare in both versions which of the picker and the title is on top.
 //
-// 備考:
-//   録画は実際に指で操作して撮っている。`contentOffset` をプログラムから書き換えると
-//   `UIScrollView` 本来の処理を経由せず、この挙動が再現されない。
-//   公開 API 版の録画（`Docs/lv3-public`）は、バーの下端への追従を入れる前のもの。
+// Notes:
+//   The recordings were made by hand. Setting `contentOffset` from code bypasses `UIScrollView`'s
+//   own handling and does not reproduce this behavior.
+//   The public API recording (`Docs/lv3-public`) predates following the bar's bottom edge.
 
-/// Level 3 公開 API 版: スクロールのたびにバーの下端を読み直すので、引き伸ばしても順序が保たれる。
+/// Level 3, public API version: re-reads the bar's bottom edge on every scroll, so the order holds
+/// while stretching.
 @available(iOS 26.0, *)
 #Preview("Lv3 Public △") {
   makeNavigationController(
@@ -48,7 +53,8 @@ import UIKit
   )
 }
 
-/// Level 3 palette 版: バーが自身の一部としてレイアウトするため、引き伸ばしても一体で動く。
+/// Level 3, palette version: the bar lays the palette out as part of itself, so they move as one while
+/// stretching.
 @available(iOS 18.0, *)
 #Preview("Lv3 Palette") {
   makeNavigationController(

@@ -1,8 +1,9 @@
 import UIKit
 
-/// `UIScrollEdgeElementContainerInteraction` による実装（公開 API のみでの最善の再現）。
+/// Implementation using `UIScrollEdgeElementContainerInteraction` (the best reproduction with public
+/// API only).
 ///
-/// iOS 27.1 SDK における公開 API の全体は次の 2 プロパティです。
+/// In the iOS 27.1 SDK, the entire public surface is these two properties.
 ///
 /// ```objc
 /// @interface UIScrollEdgeElementContainerInteraction : NSObject <UIInteraction>
@@ -11,12 +12,12 @@ import UIKit
 /// @end
 /// ```
 ///
-/// ヘッダ自身が用途を "Any descendants of this view that should affect the shape of the edge
-/// effect ... will automatically do so." と説明している通り、これはスクロールエッジエフェクトの
-/// 形状にビューを参加させるための仕組みです。その役割については完全に機能します（Level 1）。
+/// The header describes its purpose as "Any descendants of this view that should affect the shape of
+/// the edge effect ... will automatically do so." It is a mechanism for letting views take part in the
+/// shape of the scroll edge effect, and it does that job completely (Level 1).
 ///
-/// 一方 palette がバー内部にいることで得ていたものは、すべてこのクラス側の手作業になります。
-/// 以下の `viewDidLoad` のコメント 1〜6 が、その手作業の内訳です。
+/// Everything the palette gets from being inside the bar has to be done by hand in this class instead.
+/// Comments 1–6 in `viewDidLoad` below break that work down.
 final class PublicAPIViewController: UIViewController {
   private let scenario: Scenario
   private let listViewController: ListViewController
@@ -42,13 +43,14 @@ final class PublicAPIViewController: UIViewController {
     super.viewDidLoad()
     view.backgroundColor = .systemGroupedBackground
 
-    // 1. リストを子ビューコントローラとして作り直す。
-    //    `UICollectionViewController` は `view` がコレクションビュー自体なので、
-    //    カスタムバーを置く兄弟ビューを追加できない。palette ではこの変更は不要。
+    // 1. Re-host the list as a child view controller.
+    //    `UICollectionViewController`'s `view` is the collection view itself, so there is nowhere to add
+    //    the custom bar as a sibling. The palette does not need this change.
     //
-    //    ナビゲーションバーが追跡するスクロールビューは `setContentScrollView(_:for:)` で明示する
-    //    （DTS が提案した構成どおり）。UIKit は子のコレクションビューを自動で見つけるので、
-    //    呼ばなくてもラージタイトルは折りたたまれ、座標も変わらない（iOS 27.3 シミュレータで実測）。
+    //    `setContentScrollView(_:for:)` names the scroll view the navigation bar tracks, as in the
+    //    structure DTS suggested. UIKit finds the child's collection view on its own, so without this
+    //    call the large title still collapses and no coordinate changes (measured on an iOS 27.3
+    //    simulator).
     addChild(listViewController)
     listViewController.view.frame = view.bounds
     listViewController.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -56,12 +58,12 @@ final class PublicAPIViewController: UIViewController {
     listViewController.didMove(toParent: self)
     setContentScrollView(listViewController.collectionView, for: .top)
 
-    // 2. カスタムバーを safeArea 上端に固定する。
-    //    `safeAreaLayoutGuide.topAnchor` はナビゲーションバーの下端を追う。ラージタイトルの折りたたみ、
-    //    検索の起動・解除のどちらも、静止した状態ではバーの下端に一致する。
-    //    ただし下へ引き伸ばしている間はバーだけが伸びて safeArea は変わらないため、このビューは
-    //    元の位置に留まり、何もしなければタイトルより上に取り残される（6 で補う）。
-    //    またナビゲーションバーを隠しても、このビューは一緒には隠れず画面に残る。
+    // 2. Pin the custom bar to the top of the safe area.
+    //    `safeAreaLayoutGuide.topAnchor` follows the navigation bar's bottom edge. At rest it matches
+    //    that edge after a large title collapses and after search activates or dismisses.
+    //    While stretching downward, though, only the bar grows and the safe area does not change, so
+    //    this view stays put and, left alone, ends up above the title (6 compensates for that).
+    //    Hiding the navigation bar does not hide this view either; it stays on screen.
     barContainerView.translatesAutoresizingMaskIntoConstraints = false
     barContentView.translatesAutoresizingMaskIntoConstraints = false
     barContainerView.addSubview(barContentView)
@@ -73,28 +75,28 @@ final class PublicAPIViewController: UIViewController {
       barContainerView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       barContainerView.heightAnchor.constraint(equalToConstant: scenario.barHeight),
 
-      // 余白を palette 版と揃えるため、ピッカーは共通の BarContentView に入れる。
+      // The picker goes in the shared BarContentView so its margins match the palette version.
       barContentView.topAnchor.constraint(equalTo: barContainerView.topAnchor),
       barContentView.leadingAnchor.constraint(equalTo: barContainerView.leadingAnchor),
       barContentView.trailingAnchor.constraint(equalTo: barContainerView.trailingAnchor),
       barContentView.bottomAnchor.constraint(equalTo: barContainerView.bottomAnchor),
     ])
 
-    // 3. 公開 API が提供するのはここだけ。そしてこの役割については正しく機能する。
+    // 3. This is the only part the public API provides, and it does this job correctly.
     let interaction = UIScrollEdgeElementContainerInteraction()
     interaction.scrollView = listViewController.collectionView
     interaction.edge = .top
     barContainerView.addInteraction(interaction)
 
-    // 4. カスタムバーの高さはナビゲーションバーからは見えないので、インセットを手で押し下げる。
-    //    設定するのはカスタムバー自身の高さだけで、ナビゲーションバーの高さは親の safeArea を
-    //    通じて子に伝わる。そのためバーの高さが変わってもこの値は古くならない。
-    //    手で直す必要があるのは、カスタムバー自身の高さを変えるときだけ。
+    // 4. The navigation bar does not know the custom bar's height, so push the inset down by hand.
+    //    Only the custom bar's own height is set here. The navigation bar's height reaches the child
+    //    through the parent's safe area, so this value does not go stale when the bar's height changes.
+    //    It only needs updating when the custom bar's own height changes.
     listViewController.additionalSafeAreaInsets.top = scenario.barHeight
 
     if scenario.usesSearchController {
-      // 5. 検索中はカスタムバーを隠す。palette は既定でこうなるが、公開 API にはその設定がないので、
-      //    検索の起動・解除の通知を受けて自分で出し入れする。
+      // 5. Hide the custom bar during search. The palette does this by default, but public API has no
+      //    such setting, so show and hide it from the search controller's callbacks.
       let searchController = UISearchController(searchResultsController: nil)
       searchController.delegate = self
       navigationItem.searchController = searchController
@@ -105,9 +107,10 @@ final class PublicAPIViewController: UIViewController {
       navigationItem.largeTitleDisplayMode = .always
     }
 
-    // 6. 引き伸ばしている間だけ、カスタムバーをナビゲーションバーの実際の下端へ動かす。
-    //    スクロールが通知された時点ではバーはまだ前のフレームの大きさなので、ここでは読まずに
-    //    レイアウトを予約し、バーのレイアウトが済んだ後の `viewWillLayoutSubviews` で読む。
+    // 6. Only while stretched, move the custom bar to the navigation bar's actual bottom edge.
+    //    When the scroll is reported the bar still has the previous frame's size, so do not read it
+    //    here. Schedule a layout and read it in `viewWillLayoutSubviews`, after the bar has been laid
+    //    out.
     listViewController.onScroll = { [weak self] in self?.view.setNeedsLayout() }
   }
 
@@ -116,12 +119,13 @@ final class PublicAPIViewController: UIViewController {
     followStretchedNavigationBar()
   }
 
-  /// 引き伸ばしで伸びた分だけ、カスタムバーを safeArea の上端から下げる。
+  /// Moves the custom bar down from the top of the safe area by however much the bar has stretched.
   ///
-  /// バーの高さの変化を知らせる公開 API はないので、スクロールのたびに `navigationBar.frame` を読み直す。
-  /// 引き伸ばし中に限るのは、それ以外では safeArea の上端が正しい位置であり、バーの frame は
-  /// 当てにならないため（バーを隠した後や、iPhone Duo の横向きでスクロールした後は、
-  /// frame の下端が safeArea の上端と一致しない）。
+  /// No public API reports a change in the bar's height, so `navigationBar.frame` is re-read on every
+  /// scroll. This applies only while stretched, because otherwise the top of the safe area is already
+  /// the right position and the bar's frame cannot be relied on: after the bar is hidden, or after
+  /// scrolling in landscape on iPhone Duo, the bottom of the frame does not match the top of the safe
+  /// area.
   private func followStretchedNavigationBar() {
     guard let navigationController, let collectionView = listViewController.collectionView else { return }
 
@@ -147,10 +151,10 @@ extension PublicAPIViewController: UISearchControllerDelegate {
     setBarHidden(false)
   }
 
-  /// カスタムバーを出し入れし、リストのインセットも合わせて変える。
+  /// Shows or hides the custom bar and changes the list's inset to match.
   ///
-  /// 解除のときはナビゲーションバーがまだ動いている間に最終位置でフェードインするが、
-  /// palette も同じ動きをする。
+  /// On dismissal it fades in at its final position while the navigation bar is still moving. The
+  /// palette does the same.
   private func setBarHidden(_ isHidden: Bool) {
     UIView.animate(withDuration: 0.3) { [self] in
       barContainerView.alpha = isHidden ? 0 : 1

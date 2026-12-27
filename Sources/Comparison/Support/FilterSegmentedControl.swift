@@ -1,8 +1,9 @@
 import UIKit
 
-/// ナビゲーションバー直下に置きたいピッカー。
+/// The picker to place directly below the navigation bar.
 ///
-/// Music / Photos / Mail / Fitness が検索フィールドの直下に出すフィルタと同じ役割のコントロールです。
+/// It plays the same role as the filters that Music, Photos, Mail and Fitness show directly below the
+/// search field.
 @available(iOS 13.0, *)
 final class FilterSegmentedControl: UISegmentedControl {
   init(items: [String] = ["All", "Favorites", "Recent"]) {

@@ -1,11 +1,11 @@
 import UIKit
 
-/// 比較用のリスト画面。
+/// The list screen used for the comparison.
 ///
-/// `UICollectionViewController` のままにしてあるのは意図的です。Level 2 で示す通り、
-/// `UIScrollEdgeElementContainerInteraction` 方式では `view` がコレクションビュー自体であるため、
-/// カスタムバーを置くための兄弟ビューを追加できず、この画面を子ビューコントローラとして
-/// 作り直す必要が生じます。palette 方式ではこの作り直しは不要です。
+/// It is deliberately left as a `UICollectionViewController`. As Level 2 shows, with
+/// `UIScrollEdgeElementContainerInteraction` the `view` is the collection view itself, so there is
+/// nowhere to add the custom bar as a sibling, and this screen has to be re-hosted as a child view
+/// controller. The palette does not need that.
 @available(iOS 18.0, *)
 class ListViewController: UICollectionViewController {
   private typealias DataSource = UICollectionViewDiffableDataSource<Section, Item.ID>
@@ -16,7 +16,8 @@ class ListViewController: UICollectionViewController {
 
   private let titleText: String
 
-  /// スクロールのたびに呼ばれる。公開 API 版がカスタムバーの位置を直すために使う。palette 版では不要。
+  /// Called on every scroll. The public API version uses it to correct the custom bar's position; the
+  /// palette version does not need it.
   var onScroll: (() -> Void)?
 
   init(title: String = "Title") {
@@ -32,8 +33,8 @@ class ListViewController: UICollectionViewController {
   override func viewDidLoad() {
     super.viewDidLoad()
     collectionView.collectionViewLayout = Self.makeLayout()
-    // `.automatic` のままだと、公開 API 版ではバー下端に境目の線が出る（`.hard` と同じ見た目になる）。
-    // `.soft` を指定すると線は消える。palette 版は `.automatic` でも線が出ない。
+    // Left at `.automatic`, the public API version shows an edge line at the bottom of the bar (the same
+    // look as `.hard`). `.soft` removes it. The palette version shows no line even with `.automatic`.
     collectionView.topEdgeEffect.style = .soft
     title = titleText
 

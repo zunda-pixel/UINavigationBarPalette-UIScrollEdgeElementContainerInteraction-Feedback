@@ -1,86 +1,84 @@
-# `_UINavigationBarPalette` と `UIScrollEdgeElementContainerInteraction` の比較
+# `_UINavigationBarPalette` vs `UIScrollEdgeElementContainerInteraction`
 
-*English: [README.en.md](README.en.md)*
+Supporting material for interoperability request **FB22730304** (make `_UINavigationBarPalette`
+public) and the related Code-Level Support case.
 
-相互運用性リクエスト **FB22730304**（`_UINavigationBarPalette` の公開要求）および関連する
-Code-Level Support ケースの補足資料です。
+In response to FB22730304 we were advised that `UIScrollEdgeElementContainerInteraction` can
+achieve what the request asks for. This repository implements the same UI with both APIs and
+**separates, level by level, what the public API can do and where it stops being able to do it.**
 
-FB22730304 に対して「`UIScrollEdgeElementContainerInteraction` で実現できる」とのご案内を
-いただきました。これを踏まえ、**同一の UI を 2 つの API で実装し、どこまでが公開 API で
-実現でき、どこから実現できなくなるのかをレベル別に切り分けた**のがこのリポジトリです。
+## Conclusion
 
-## 結論
+**For Level 1, the advice is correct.** `UIScrollEdgeElementContainerInteraction` handles the
+scroll edge effect completely, and there is no reason to reach for the palette at that level.
 
-**Level 1 については、ご案内は正しいです。** `UIScrollEdgeElementContainerInteraction` は
-スクロールエッジエフェクトについては完全に機能し、この用途では palette を使う理由がありません。
+**The real use case (Level 5) can also be matched with public API, as far as the picker's position
+goes.** But `UIScrollEdgeElementContainerInteraction` covers only the edge effect. Restructuring the
+screen, the inset, following the stretch, and hiding during search are all hand-written in the app,
+and even then the picker's material does not match the palette.
 
-**実際のユースケース（Level 5）も、ピッカーの位置だけなら公開 API で揃えられます。** ただし
-`UIScrollEdgeElementContainerInteraction` が担うのはエッジエフェクトだけです。画面構造の変更、
-インセット、引き伸ばしへの追従、検索中の出し入れはすべてアプリ側の手作業になり、それでも
-ピッカーのマテリアルは palette と揃いません。
+One position remains out of reach: above the title (Level 4).
 
-どうしても置けない位置もあります。タイトルより上です（Level 4）。
-
-| Level | やりたいこと | `UIScrollEdgeElementContainerInteraction` | `_UINavigationBarPalette` |
+| Level | Goal | `UIScrollEdgeElementContainerInteraction` | `_UINavigationBarPalette` |
 |---|---|---|---|
-| 1 | スクロールエッジエフェクトをカスタムバーの背後にかける | ✅ **実現できる**（この用途のための API） | — |
-| 2 | カスタムバーがレイアウト領域を占有する | △ 位置とサイズは手作業で揃う（画面構造の変更が必要）。ただしマテリアルは揃わない | ✅ 自動 |
-| 3 | ラージタイトルとの前後関係を保つ | △ スクロールのたびにバーの frame を読み直せば揃う。何もしないと、引き伸ばしたときにピッカーがタイトルの上に来る | ✅ 順序が保たれる |
-| 4 | stacked 検索バーと合成する | ✗ 置ける位置が検索バーの下の 1 箇所だけ。検索中の出し入れは手作業で揃う | ✅ タイトルの上と検索バーの下の 2 スロット |
-| 5 | **実際のユースケース**（Level 3 と、Level 4 の検索バーの下） | △ 位置は Level 2〜4 の手作業をすべて行えば揃う。ただしマテリアルは揃わない | ✅ 自動 |
+| 1 | Apply the scroll edge effect behind a custom bar | ✅ **Works** — this is what the API is for | — |
+| 2 | Make the custom bar occupy layout space | △ Position and size match by hand (requires restructuring the screen), but the material does not | ✅ Automatic |
+| 3 | Stay in the right order relative to a large title | △ Matches if the bar's frame is re-read on every scroll; otherwise stretching puts the picker above the title | ✅ Order holds |
+| 4 | Compose with a stacked search bar | ✗ Only one possible position, below the search bar. Hiding during search can be matched by hand | ✅ Two slots: above the title and below the search bar |
+| 5 | **The real use case** (Level 3, plus below the search bar from Level 4) | △ Position matches once all the handwork from Levels 2–4 is done, but the material does not | ✅ Automatic |
 
-### 位置に差が出る場面
+### Where the positions diverge
 
-カスタムバーを safeArea の上端に固定し、リストのインセットをカスタムバーの高さ分だけ
-押し下げると、静止した状態の位置は palette 版と一致します。バーの高さが変わった後でも同じで、
-ラージタイトルの折りたたみ、検索の起動・解除、バーを隠して戻す操作のいずれも、操作を終えた後の
-座標は palette 版と 1pt 単位で一致しました（iOS 27.3 シミュレータで実測）。インセットに
-設定しているのはカスタムバー自身の高さで、ナビゲーションバーの分は親の safeArea から
-子に伝わるためです。
+Pin a custom bar to the top of the safe area, push the list's inset down by the custom bar's own
+height, and the resting position matches the palette version. That holds after the bar's height
+changes too: after a large title collapses, after search activates or dismisses, after the bar is
+hidden and shown again, the coordinates match the palette version to the point (measured on an
+iOS 27.3 simulator). The inset is only the custom bar's own height; the navigation bar's share
+reaches the child through the parent's safe area.
 
-safeArea の上端に固定しただけでは、次の場面で差が出ます。
+With the custom bar only pinned to the top of the safe area, these cases diverge.
 
-- 下へ引き伸ばすと、バーは伸びますが safeArea は変わりません。Level 5 で 102pt
-  引き伸ばしたとき、バーの下端は 222 → 324 に動き、safeArea の上端は 222 のままでした。
-  これは手作業で補えます（後述）。
-- 検索中、palette は隠れますが、カスタムバーは何もしなければ残ります。公開 API 版は
-  `UISearchControllerDelegate` の通知を受けて自分で出し入れし、位置を揃えています。
-- バーを隠すと、palette は一緒に隠れますが、カスタムバーは画面に残ります。
-  このリポジトリの公開 API 版では、ここは揃えていません。
+- Stretching downward, the bar grows but the safe area does not. Stretching Level 5 by 102pt moved
+  the bar's bottom edge from 222 to 324 while the top of the safe area stayed at 222.
+  This can be compensated for by hand (see below).
+- During search the palette hides, while a custom bar left alone stays. The public API version hides
+  and restores it from `UISearchControllerDelegate` callbacks, which matches the positions.
+- When the bar is hidden, the palette goes with it, while the custom bar stays on screen. The public
+  API version in this repository does not match the palette here.
 
-引き伸ばしのずれは、補わなければ前後関係の入れ替わりとして現れます。バーが伸びるとき、バーの中身
-（タイトル、検索バー）は一緒に下へ移動しますが、バーの外にあるカスタムバーは safeArea が
-決めた位置に留まります。その結果、上から **ピッカー → タイトル → 検索バー** の順になり、
-本来バーの一部であるはずのものだけが上に残ります。
+Left alone, the stretch shows up as an inversion of order. When the bar grows, what is inside it —
+the title, the search bar — travels down with it, while a custom bar outside the bar stays where the
+safe area puts it. The result reads picker, title, search bar from the top: the one piece that
+should belong to the bar is the one left above everything else.
 
-公開 API 版は、スクロールのたびに `navigationBar.frame` を読み直し、引き伸ばしで伸びた分だけ
-カスタムバーを下げてこれを補っています。iOS 27.3 シミュレータの Level 3・5 では、引き伸ばしている
-間の全フレームでピッカーがバーの下端に一致しました。バーの高さの変化を知らせる公開 API は
-ないので、読み直すタイミングも、frame を信用してよい場面の判断もアプリ側の責任になります。
-たとえば iPhone Duo の横向きでスクロールすると、バーの frame の下端は 80、safeArea の上端は 26 になり、
-frame にそのまま合わせるとピッカーが 54pt 下にずれます。
+The public API version compensates by re-reading `navigationBar.frame` on every scroll and moving
+the custom bar down by however much the bar has stretched. On an iOS 27.3 simulator, the picker
+stayed on the bar's bottom edge in every frame of the stretch at Levels 3 and 5. No public API
+reports a change in the bar's height, so when to re-read the frame, and when the frame can be
+trusted, are both left to the app. After scrolling in landscape on iPhone Duo, for example, the
+bar's frame ends at 80 while the safe area starts at 26, and following the frame as is would put
+the picker 54pt too low.
 
-逆にバーの高さが変わらない操作では差が出ません。push / pop も検証しましたが、所有関係は違う
-（palette は `UINavigationItem` が所有し、カスタムバーはビューコントローラの view の
-サブビューである）にもかかわらず、実際の見た目に差はありませんでした。
-そのためこの項目は Level として扱っていません。
+Where the height does not change, no difference appears. Push/pop was tested too: despite the
+difference in ownership — the palette belongs to `UINavigationItem`, the custom bar is a subview of
+the view controller's view — nothing visible came of it, so it is not kept as a level.
 
-したがって FB22730304 が求めているのは、こうした再現を画面ごとに書いて維持しなくて済むように、
-**ナビゲーションバー自身がレイアウトし、描画するコンポーネントになる手段**です。
+What FB22730304 asks for is therefore **a way to be a component that the navigation bar itself lays
+out and draws**, so that this reproduction does not have to be written and maintained screen by
+screen.
 
-なお Level 2 の時点で、レイアウトは揃ってもマテリアルは揃いません。palette 内のピッカーは
-ナビゲーションバーのガラスに参加して描画されますが、バー外のコンテナに置いたピッカーは
-通常の不透明なコントロールとして描画されます。
+The material diverges already at Level 2. Inside the palette the picker participates in the
+navigation bar's glass; in a container outside the bar it renders as an ordinary opaque control.
 
-バー下端の境目の線は、公開 API で消せます。リストの `topEdgeEffect.style` が `.automatic` のままだと
-公開 API 版にだけ線が出ますが、`.soft` を指定すると消えます。このリポジトリでは両方の版に
-`.soft` を指定しています。
+The edge line at the bottom of the bar can be removed with public API. With the list's
+`topEdgeEffect.style` left at `.automatic`, the line appears only in the public API version; setting
+`.soft` removes it. This repository sets `.soft` in both versions.
 
-## 2 つの API
+## The two APIs
 
-### `UIScrollEdgeElementContainerInteraction`（iOS 26.0）
+### `UIScrollEdgeElementContainerInteraction` (iOS 26.0)
 
-iOS 27.1 SDK のヘッダにおける公開 API の全体:
+The entire public surface, per the iOS 27.1 SDK header:
 
 ```objc
 UIKIT_FINAL UIKIT_EXTERN NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(26.0), tvos(26.0), visionos(26.0))
@@ -92,152 +90,154 @@ UIKIT_FINAL UIKIT_EXTERN NS_SWIFT_UI_ACTOR API_AVAILABLE(ios(26.0), tvos(26.0), 
 @end
 ```
 
-ヘッダ自身が用途をこう説明しています。
+The header describes its purpose itself:
 
 > Add this interaction to a container view of views that overlay the edge of a scroll view.
 > Any descendants of this view that should **affect the shape of the edge effect**, such as labels,
 > images, glass views, and controls, will automatically do so.
 
-スクロールエッジエフェクトの形状にビューを参加させるための仕組みです。
+It is a mechanism for letting views participate in the shape of the scroll edge effect.
 
-iOS 27.1 SDK でもこの 2 プロパティのままで、`UINavigationItem` に palette 相当の公開 API も
-追加されていません。
+The iOS 27.1 SDK still carries the same two properties, and `UINavigationItem` still has no public
+equivalent of a palette.
 
 ### `_UINavigationBarPalette`
 
-`_UINavigationBarLayoutParticipating`（`-updateLayoutData:layoutWidth:`）に準拠する `UIView` で、
-`UINavigationItem` が `_topPalette` / `_bottomPalette` として所有し、`UINavigationBar` が
-自身の一部としてレイアウトします。ナビゲーションバーの構成要素です。
+A `UIView` conforming to `_UINavigationBarLayoutParticipating`
+(`-updateLayoutData:layoutWidth:`), owned by `UINavigationItem` as `_topPalette` / `_bottomPalette`,
+and laid out by `UINavigationBar` as part of the bar itself. It is a navigation bar component.
 
-両者はレイヤーが異なります。前者が後者の代わりにならないのはこのためです。
+The two operate at different layers, which is why the first cannot substitute for the second.
 
-## 動かし方
+## Running it
 
-Xcode 27 以降で `Package.swift` を開き、`Sources/Comparison/Levels/` の各ファイルで
-Xcode Previews を実行してください。プレビュー名は判定つきです。
+Open `Package.swift` in Xcode 27 or later and run the Xcode Previews in
+`Sources/Comparison/Levels/`. Each preview name carries its verdict.
 
-| プレビュー | 内容 |
+| Preview | Content |
 |---|---|
-| `Lv1 Public ✅` | 公開 API で実現できることの確認。スクロールするとエフェクトが見える（palette 版は不要） |
-| `Lv2 Public △` / `Lv2 Palette` | 手作業で実現できるが代償がある |
-| `Lv3 Public △` / `Lv3 Palette` | ラージタイトル。位置は手作業で揃う |
-| `Lv4 Public ✗` / `Lv4 Palette (bottom)` / `Lv4 Palette (top)` | 検索バー。palette 側は 2 つのスロットを別々に示す |
-| `Lv5 Public △` / `Lv5 Palette` | **実際のユースケース。ここだけ見れば全体が分かる**（タイトルより上の配置だけは Level 4） |
+| `Lv1 Public ✅` | What the public API does achieve — scroll to see the effect (no palette version needed) |
+| `Lv2 Public △` / `Lv2 Palette` | Achievable by hand, at a cost |
+| `Lv3 Public △` / `Lv3 Palette` | Large title. Position can be matched by hand |
+| `Lv4 Public ✗` / `Lv4 Palette (bottom)` / `Lv4 Palette (top)` | Search bar. The palette's two slots are shown separately |
+| `Lv5 Public △` / `Lv5 Palette` | **The real use case. This pair alone shows the whole picture**, except the slot above the title (Level 4) |
 
-各レベルの「やりたいこと・結果・判定・確認手順」は、対応するソースファイルの先頭コメントに
-記載しています。
+Each level's goal, result, verdict and reproduction steps are documented at the top of the
+corresponding source file.
 
-### まず見るべきもの
+### Start here
 
-**`Lv5 Public △` と `Lv5 Palette`** を並べて、この順に操作してください。
+Run **`Lv5 Public △`** and **`Lv5 Palette`** side by side and walk through them in this order:
 
-1. 静止状態で、ピッカーが検索フィールドに対してどこに座っているかを比較する
-2. 下へ引き伸ばして、タイトル → 検索バー → ピッカーの順が両者で保たれるかを見る（Level 3 と同じ）
-3. 上へ送ってラージタイトルが通常タイトルに変わるまでスクロールする
-4. 検索フィールドを起動し、解除する（Level 4 と同じく、検索中はピッカーが隠れ、解除すると戻る）
-5. ピッカーの質感を比べる（Level 2 と同じ）
+1. At rest, compare where the picker sits relative to the search field.
+2. Stretch downward and check that both keep the order title, search bar, picker
+   (as in Level 3).
+3. Scroll up until the large title goes inline.
+4. Activate the search field, then dismiss it (as in Level 4, the picker hides during search and
+   comes back afterwards).
+5. Compare the picker's material (as in Level 2).
 
-ラージタイトル ＋ stacked 検索バー ＋ その直下のピッカーという、Music / Photos / Mail /
-Fitness が採用しているパターンです。
+This is a large title, a stacked search bar, and a picker directly below it: the pattern used by
+Music, Photos, Mail and Fitness.
 
-### 録画
+### Recordings
 
-iOS 27.0 シミュレータ（iPhone 18 Pro）で、このリポジトリのコードをそのまま動かして
-撮ったものです。表内は GIF（400px）で、原寸の mp4 は各 Level の下にリンクしてあります。
-mp4 は 60fps・実速度です。
+Recorded on an iOS 27.0 simulator (iPhone 18 Pro) running this repository's own code.
+The tables show GIFs (400px); the full-resolution mp4 is linked under each level. The mp4s run
+at 60fps and real speed.
 
-GIF はフレーム遅延を 1/100 秒の整数でしか持てないため、出力は 50fps（遅延 2cs）が上限です。
-60fps の素材をそのまま 50fps で取ると 1/6 のコマが不規則に落ちてジャダーになるので、
-速度を変えていない Level は先に時間を 1.2 倍へ伸ばしてから 50fps で取り出しています。
-コマ落ちがない代わりに、再生は実速度の 83% です。
-ファイルはすべて `Docs/` にあります。
+A GIF can only hold whole hundredths of a second per frame, so 50fps (a 2cs delay) is the most it
+can carry. Sampling 60fps straight down to 50 drops one frame in six on an uneven cadence, which
+reads as judder, so the levels that do not already change speed are stretched by 1.2x first and
+then taken at 50fps. Nothing is dropped; the trade is that they play at 83% of real speed.
+All files live in `Docs/`.
 
-**Level 3・4・5 の公開 API 版の録画は、引き伸ばしへの追従と検索中の出し入れを入れる前のものです。**
-カスタムバーを safeArea の上端に固定しただけのときに何が起きるかを示しています。
-現在のコードでは、引き伸ばしてもピッカーはタイトルや検索バーの下に留まり、検索中は隠れます。
+**The public API recordings for Levels 3, 4 and 5 predate the stretch compensation and the hiding
+during search.** They show what happens when the custom bar is only pinned to the top of the safe
+area. With the current code the picker stays below the title and search bar while stretching, and
+hides during search.
 
-また、録画はすべて `topEdgeEffect.style` に `.soft` を指定する前のものです。公開 API 版で
-スクロールしたときにバー下端に出ている境目の線は、現在のコードでは出ません。
+All recordings also predate setting `topEdgeEffect.style` to `.soft`. The edge line that shows at the
+bottom of the bar when the public API version scrolls no longer appears with the current code.
 
-#### Level 1 — スクロールするとピッカーの背後にエッジエフェクトがかかる
+#### Level 1 — Scrolling brings the edge effect up behind the picker
 
-| 公開 API 版 |
+| Public API |
 |---|
-| ![公開 API 版](Docs/lv1-public.gif) |
+| ![Public API](Docs/lv1-public.gif) |
 
-原寸の動画: [lv1-public.mp4](Docs/lv1-public.mp4)
+Full-resolution video: [lv1-public.mp4](Docs/lv1-public.mp4)
 
-#### Level 2 — 位置とサイズは同一。ピッカーの質感を比べる
+#### Level 2 — Same position and size; compare the picker's material
 
-| 公開 API 版 | palette 版 |
+| Public API | Palette |
 |---|---|
-| ![公開 API 版](Docs/lv2-public.gif) | ![palette 版](Docs/lv2-palette.gif) |
+| ![Public API](Docs/lv2-public.gif) | ![Palette](Docs/lv2-palette.gif) |
 
-原寸の動画: [lv2-public.mp4](Docs/lv2-public.mp4) / [lv2-palette.mp4](Docs/lv2-palette.mp4)
+Full-resolution video: [lv2-public.mp4](Docs/lv2-public.mp4) / [lv2-palette.mp4](Docs/lv2-palette.mp4)
 
-#### Level 3 — 下へ引き伸ばして指を離す（手で操作）
+#### Level 3 — Drag down to stretch, then release (recorded by hand)
 
-| 公開 API 版 | palette 版 |
+| Public API | Palette |
 |---|---|
-| ![公開 API 版](Docs/lv3-public.gif) | ![palette 版](Docs/lv3-palette.gif) |
+| ![Public API](Docs/lv3-public.gif) | ![Palette](Docs/lv3-palette.gif) |
 
-引き伸ばしたところを見てください。上から順に、公開 API 版は **ピッカー → タイトル**、
-palette 版は **タイトル → ピッカー** になります。palette はバーの一部なので順序が保たれますが、
-公開 API 版はピッカーだけがバーの外に取り残され、タイトルがその下に回ります。
+Watch the stretch. Top to bottom, the public API version goes **picker, title**; the palette
+version keeps **title, picker**. The palette is part of the bar so the order holds; with the public
+API the picker is the one thing left outside the bar and the title ends up beneath it.
 
-Level 5 と同じ現象で、検索バーがない分こちらのほうが単純です。
+Same thing as Level 5, simpler here because there is no search bar.
 
-原寸の動画: [lv3-public.mp4](Docs/lv3-public.mp4) / [lv3-palette.mp4](Docs/lv3-palette.mp4)
+Full-resolution video: [lv3-public.mp4](Docs/lv3-public.mp4) / [lv3-palette.mp4](Docs/lv3-palette.mp4)
 
-#### Level 4 — 検索の起動と解除。palette は検索バーの下とタイトルの上の 2 箇所に置ける
+#### Level 4 — Search activating and dismissing. The palette can sit below the search bar or above the title
 
-| 公開 API 版 | palette 版（下スロット） | palette 版（上スロット） |
+| Public API | Palette (bottom slot) | Palette (top slot) |
 |---|---|---|
-| ![公開 API 版](Docs/lv4-public.gif) | ![palette 版（下スロット）](Docs/lv4-palette.gif) | ![palette 版（上スロット）](Docs/lv4-palette-top.gif) |
+| ![Public API](Docs/lv4-public.gif) | ![Palette (bottom slot)](Docs/lv4-palette.gif) | ![Palette (top slot)](Docs/lv4-palette-top.gif) |
 
-Level 4 の GIF は 0.5 倍速です。原寸の mp4 は実速度です。
+Level 4's GIFs play at 0.5x. The mp4s run at real speed.
 
-原寸の動画: [lv4-public.mp4](Docs/lv4-public.mp4) / [lv4-palette.mp4](Docs/lv4-palette.mp4) / [lv4-palette-top.mp4](Docs/lv4-palette-top.mp4)
+Full-resolution video: [lv4-public.mp4](Docs/lv4-public.mp4) / [lv4-palette.mp4](Docs/lv4-palette.mp4) / [lv4-palette-top.mp4](Docs/lv4-palette-top.mp4)
 
-#### Level 5 — 引き伸ばして指を離す → 通常タイトルまで送って折り返す → 検索の起動と解除（手で操作）
+#### Level 5 — Stretch and release, drag up to the inline title and reverse, then search (recorded by hand)
 
-| 公開 API 版 | palette 版 |
+| Public API | Palette |
 |---|---|
-| ![公開 API 版](Docs/lv5-public.gif) | ![palette 版](Docs/lv5-palette.gif) |
+| ![Public API](Docs/lv5-public.gif) | ![Palette](Docs/lv5-palette.gif) |
 
-下へ引き伸ばしたところを見てください。上から順に、公開 API 版は
-**ピッカー → タイトル → 検索バー**、palette 版は **タイトル → 検索バー → ピッカー** になります。
-palette はバーの一部なので順序が保たれますが、公開 API 版はピッカーだけがバーの外に取り残され、
-タイトルと検索バーがその下に潜り込みます。
+Watch the stretch downward. Top to bottom, the public API version goes **picker, title, search
+bar**; the palette version keeps **title, search bar, picker**. The palette is part of the bar, so
+the order holds; with the public API the picker is the one thing left outside the bar, and the
+title and search bar slide underneath it.
 
-Level 5 だけは実際に指で操作して録画しています（GIF は 1.67 倍速）。
+Level 5 alone was recorded by hand; its GIFs play at 1.67x.
 
-原寸の動画: [lv5-public.mp4](Docs/lv5-public.mp4) / [lv5-palette.mp4](Docs/lv5-palette.mp4)
+Full-resolution video: [lv5-public.mp4](Docs/lv5-public.mp4) / [lv5-palette.mp4](Docs/lv5-palette.mp4)
 
-
-## 構成
+## Layout
 
 ```
-Docs/                          # 各 Level の録画（GIF と mp4）
+Docs/                          # One recording per level (GIF and mp4)
 Sources/
-  UIKitCorePrivate/            # 非公開ヘッダ（ipsw で iOS 26.5 から生成）
+  UIKitCorePrivate/            # Private headers (generated from iOS 26.5 with ipsw)
   Comparison/
-    PaletteViewController.swift      # palette 版（参照実装）
-    PublicAPIViewController.swift    # 公開 API 版（最善の再現）
+    PaletteViewController.swift      # Palette version (reference behavior)
+    PublicAPIViewController.swift    # Public API version (best attempt)
     Support/
-      ListViewController.swift       # 両者が共有するリスト画面
-      FilterSegmentedControl.swift   # 両者が共有するピッカー
-      BarContentView.swift           # 両者で余白を揃えるためのコンテナ
-      BarMetrics.swift               # 両者が参照する唯一の寸法定義
-      Scenario.swift                 # 両者に同じ条件を与える設定
+      ListViewController.swift       # Shared list screen
+      FilterSegmentedControl.swift   # Shared picker
+      BarContentView.swift           # Shared container, so both get identical margins
+      BarMetrics.swift               # The single source of the bar's dimensions
+      Scenario.swift                 # Gives both implementations identical conditions
     Levels/
       Level1_ScrollEdgeEffect.swift … Level5_RealWorldUseCase.swift
 ```
 
-両実装は同一の `Scenario` を受け取ります。各 Level のプレビューは、どの項目を有効にしたかだけが
-違います。
+Both implementations take the same `Scenario`. The previews for each level differ only in which
+options they enable.
 
-実装量の差もそのまま資料になります。palette 版は 3 行です。
+The difference in implementation size is itself evidence. The palette version is three lines:
 
 ```swift
 let bottomPalette = _UINavigationBarPalette(contentView: BarContentView())!
@@ -245,13 +245,13 @@ bottomPalette.preferredHeight = scenario.barHeight
 navigationItem._bottomPalette = bottomPalette
 ```
 
-公開 API 版は、リストの子ビューコントローラ化・制約・インタラクション・手動インセット・
-検索中の出し入れ・引き伸ばしへの追従の 6 段階が必要で、そのうち公開 API が担うのは 1 段階だけです
-（`PublicAPIViewController.swift` のコメント 1〜6）。
+The public API version needs six steps — re-hosting the list as a child view controller,
+constraints, the interaction, a manual inset, hiding during search, and following the stretch — of
+which the public API covers only one (see comments 1–6 in `PublicAPIViewController.swift`).
 
-## 求めているもの
+## What is being requested
 
-既存の挙動へのアクセスのみで、新しい挙動は求めていません。最小限の公開範囲は次のとおりです。
+Access to existing behavior only; no new behavior. The minimum public surface would be:
 
 ```swift
 // UINavigationBarPalette
@@ -265,21 +265,21 @@ var topPalette: UINavigationBarPalette?
 var bottomPalette: UINavigationBarPalette?
 ```
 
-## 参考
+## References
 
-- Apple Developer Forums [#808436](https://developer.apple.com/forums/thread/808436) —
-  「SwiftUI の `.safeAreaBar(edge: .top)` を UIKit で実現したい」という本件と同一の質問に対し、
-  同じく `UIScrollEdgeElementContainerInteraction` が案内されています。同スレッドには
-  「ナビゲーションバー表示時はエッジエフェクトが全幅に広がらない」という報告も付いています。
-- SwiftUI には `.safeAreaBar(edge:)` という公開 API が存在する一方、UIKit には等価な公開 API が
-  ありません。UIKit で構築されたアプリは、非公開 API に依存するか SwiftUI へ移行するかの
-  選択を迫られています。
+- Apple Developer Forums [#808436](https://developer.apple.com/forums/thread/808436) — the same
+  question as this one ("how do I do SwiftUI's `.safeAreaBar(edge: .top)` in UIKit?"), answered
+  with the same suggestion of `UIScrollEdgeElementContainerInteraction`. That thread also carries
+  a report that the edge effect does not extend full width while the navigation bar is visible.
+- SwiftUI has a public API for this pattern, `.safeAreaBar(edge:)`. UIKit has no equivalent, so
+  UIKit apps must either depend on private API or migrate to SwiftUI.
 
-## 確認環境
+## Verified with
 
 - Xcode 27.1 (27A9269) / iOS 27.1 SDK
-- `xcodebuild -scheme Comparison -destination 'generic/platform=iOS Simulator'` でビルド成功
-- 録画は iOS 27.0 シミュレータで撮影
-- 座標の実測は Xcode 27.3 (27C5035i) / iOS 27.3 シミュレータ（iPhone 18 Pro）。
-  引き伸ばしと折りたたみは XCUITest のドラッグ（実際のタッチイベント）で操作
-- 引き伸ばしへの追従、検索中の出し入れ、iPhone Duo の横向きの実測は Xcode 27.3 (27C47) / iOS 27.3 シミュレータ
+- Builds with `xcodebuild -scheme Comparison -destination 'generic/platform=iOS Simulator'`
+- The recordings were made on an iOS 27.0 simulator
+- Coordinates were measured with Xcode 27.3 (27C5035i) on an iOS 27.3 simulator (iPhone 18 Pro);
+  the stretch and the collapse were driven by XCUITest drags, which are real touch events
+- The stretch compensation, hiding during search and iPhone Duo landscape were measured with
+  Xcode 27.3 (27C47) on iOS 27.3 simulators

@@ -1,35 +1,35 @@
 import UIKit
 
-/// 両実装に同じ条件を与えるための設定。
+/// Settings that give both implementations the same conditions.
 ///
-/// palette 版 (`PaletteViewController`) と公開 API 版 (`PublicAPIViewController`) は
-/// この同一の `Scenario` を受け取ります。各 Level のプレビューは、どの項目を有効にしたかだけが違います。
+/// The palette version (`PaletteViewController`) and the public API version
+/// (`PublicAPIViewController`) take this same `Scenario`. The previews for each level differ only in
+/// which options they enable.
 @available(iOS 18.0, *)
 struct Scenario: Sendable {
-  /// ナビゲーションバーのタイトル。
+  /// The navigation bar's title.
   var title: String = "Title"
 
-  /// カスタムバー（ピッカーを載せる領域）の高さ。
+  /// The height of the custom bar (the area that holds the picker).
   ///
-  /// 内訳は `BarMetrics` を参照。
+  /// See `BarMetrics` for the breakdown.
   var barHeight: CGFloat = BarMetrics.barHeight
 
-  /// `prefersLargeTitles` を有効にするか。バーの高さがスクロールに応じて連続的に変化します。
+  /// Whether to enable `prefersLargeTitles`. The bar's height then changes continuously with scrolling.
   var prefersLargeTitle: Bool = false
 
-  /// `preferredSearchBarPlacement = .stacked` の検索バーを追加するか。
+  /// Whether to add a search bar with `preferredSearchBarPlacement = .stacked`.
   var usesSearchController: Bool = false
 
-  /// バーの下側のスロット（`_bottomPalette`）にピッカーを置くか。
+  /// Whether to put the picker in the bar's lower slot (`_bottomPalette`).
   ///
-  /// stacked 検索バーがある場合、その直下になります。
+  /// With a stacked search bar, this is directly below it.
   var usesBottomPalette: Bool = true
 
-  /// バーの上側のスロット（`_topPalette`）にピッカーを置くか。タイトルより上になります。
+  /// Whether to put a picker in the bar's upper slot (`_topPalette`), above the title.
   ///
-  /// この 2 つの項目は palette 版にしか効きません。公開 API には
-  /// ナビゲーションバーの中にビューを置く手段がないためです。
-  /// 効かないこと自体が Level 4 の論点です。
+  /// These two options affect only the palette version, because public API has no way to place a view
+  /// inside the navigation bar. That they have no effect there is the point of Level 4.
   var usesTopPalette: Bool = false
 }
 

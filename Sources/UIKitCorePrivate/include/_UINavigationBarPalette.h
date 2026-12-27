@@ -17,9 +17,9 @@ UIKIT_EXTERN API_AVAILABLE(ios(13.4))
 @interface _UINavigationBarPalette : UIView <UIPointerInteractionDelegate, _UINavigationBarLayoutParticipating> {
 }
 
-// 注: ipsw が生成したプロパティ宣言には setter= が無いため、Swift から代入すると
-// set_contentViewMarginType: のような存在しないセレクタを呼んで実行時に落ちる。
-// 実際のセレクタ（下の instance methods を参照）に合わせて setter= を補っている。
+// Note: the property declarations ipsw generated have no setter=, so assigning from Swift calls
+// selectors that do not exist, such as set_contentViewMarginType:, and crashes at runtime.
+// setter= has been added to match the actual selectors (see the instance methods below).
 
 @property (copy, nonatomic) NSString *assistantIdentifier;
 @property (weak, nonatomic) _UIPointerInteractionAssistant *assistant;
