@@ -32,6 +32,9 @@ class ListViewController: UICollectionViewController {
   override func viewDidLoad() {
     super.viewDidLoad()
     collectionView.collectionViewLayout = Self.makeLayout()
+    // `.automatic` のままだと、公開 API 版ではバー下端に境目の線が出る（`.hard` と同じ見た目になる）。
+    // `.soft` を指定すると線は消える。palette 版は `.automatic` でも線が出ない。
+    collectionView.topEdgeEffect.style = .soft
     title = titleText
 
     repository = Repository()
