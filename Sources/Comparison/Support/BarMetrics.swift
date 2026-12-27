@@ -1,29 +1,29 @@
 import CoreGraphics
 
-/// カスタムバーの寸法。palette 版と公開 API 版がここだけを参照します。
+/// The custom bar's dimensions. The palette version and the public API version both read only this.
 ///
-/// 両者の余白が構造的に一致することを、この 1 箇所で担保しています。
+/// Keeping them in one place guarantees that the two versions' margins match.
 enum BarMetrics {
-  /// ピッカーの左右マージン。`insetGrouped` リストのカードと揃えています。
-  /// safeArea のほうが大きい側では、safeArea の端に合わせます（`BarContentView` を参照）。
+  /// The picker's side margins, matched to the cards of an `insetGrouped` list.
+  /// On a side where the safe area is larger, the picker aligns to the safe area (see `BarContentView`).
   static let horizontalMargin: CGFloat = 20
 
-  /// ピッカーの上マージン。
+  /// The margin above the picker.
   static let topMargin: CGFloat = 8
 
-  /// ピッカーの下マージン。そのままピッカーとコンテンツの間の隙間になります。
+  /// The margin below the picker, which is also the gap between the picker and the content.
   static let bottomMargin: CGFloat = 12
 
-  /// ピッカーの高さ。
+  /// The picker's height.
   ///
-  /// `UISegmentedControl` の標準高さは 32pt ですが、ここでは意図的に 44pt にしています。
-  /// この高さでは palette 版と公開 API 版で選択中セグメントの形が変わり、
-  /// contentView が palette 側のスタイルで描画されていることが目に見える形になります
-  /// （Level 2 を参照）。
+  /// The standard `UISegmentedControl` height is 32pt; 44pt here is deliberate. At this height the
+  /// selected segment has a different shape in the palette version and the public API version, which
+  /// makes it visible that contentView is drawn in the palette's style (see Level 2).
   ///
-  /// 高さを与えずにコンテナいっぱいまで引き伸ばすと、高さが安定せず描画も崩れます。
+  /// Without a fixed height, stretching to fill the container leaves the height unstable and the
+  /// drawing distorted.
   static let controlHeight: CGFloat = 44
 
-  /// カスタムバー全体の高さ。
+  /// The height of the whole custom bar.
   static let barHeight: CGFloat = controlHeight + topMargin + bottomMargin
 }

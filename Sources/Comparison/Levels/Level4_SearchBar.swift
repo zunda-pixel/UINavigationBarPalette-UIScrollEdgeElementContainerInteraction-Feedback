@@ -1,41 +1,45 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Level 4 — 検索バーとの合成　✗ 実現できない
+// MARK: - Level 4 — Composing with a search bar  ✗ Not achievable
 //
-// やりたいこと:
-//   `preferredSearchBarPlacement = .stacked` の検索バーの直下にピッカーを置き、
-//   検索がアクティブになったらシステムのアニメーションに乗せて出し入れしたい。
-//   Music / Photos / Mail / Fitness の「検索フィールド直下のフィルタ」がこの挙動。
+// Goal:
+//   Place the picker directly below a search bar with `preferredSearchBarPlacement = .stacked`, and
+//   show and hide it with the system's animation when search becomes active.
+//   This is how the filters directly below the search field in Music, Photos, Mail and Fitness
+//   behave.
 //
-// 結果:
-//   palette はナビゲーションバーの中に 2 つのスロットを持つ。iOS 27.0 シミュレータで
-//   両方を設定して確認したところ、上から次の順で並ぶ。
+// Result:
+//   The palette has two slots inside the navigation bar. With both set on an iOS 27.0 simulator, the
+//   order from the top is:
 //
-//       _topPalette      ← タイトルより上
-//       タイトル
-//       検索バー（stacked）
-//       _bottomPalette   ← 検索バーより下
+//       _topPalette      ← above the title
+//       title
+//       search bar (stacked)
+//       _bottomPalette   ← below the search bar
 //
-//   公開 API にはこのどちらの相当物もない。コンテナビューは safeArea の下端、つまり
-//   ナビゲーションバー全体の外側にしか置けないため、タイトルの上にも、
-//   タイトルと検索バーの間にも入れられない。選べる配置がそもそも 1 つしかない。
+//   Public API has no equivalent of either. The container view can only go at the top of the safe
+//   area, outside the whole navigation bar, so it cannot go above the title or between the title and
+//   the search bar. There is only one position to choose from.
 //
-//   検索中の出し入れは手作業で揃えられる。palette は既定で検索中に隠れる
-//   （`_displaysWhenSearchActive`）。公開 API に同じ設定はないが、`UISearchControllerDelegate` の
-//   通知を受けてカスタムバーとインセットを自分で変えれば、起動中・解除後とも位置は palette 版と
-//   一致する（`PublicAPIViewController` のコメント 5）。解除のアニメーションの見え方もほぼ同じになる。
+//   Hiding during search can be matched by hand. The palette hides during search by default
+//   (`_displaysWhenSearchActive`). Public API has no such setting, but changing the custom bar and
+//   the inset from `UISearchControllerDelegate` callbacks matches the palette's positions both while
+//   search is active and after it is dismissed (comment 5 in `PublicAPIViewController`). The
+//   dismissal animation also looks nearly the same.
 //
-// 判定: **ギャップ。** 検索バーの下は手作業で揃うが、タイトルより上には置けない。
+// Verdict: **Gap.** Below the search bar can be matched by hand, but nothing can be placed above the
+//   title.
 //
-// 確認手順:
-//   1. 3 つのプレビューを見比べ、ピッカーが座れる位置の数を比べる。
-//   2. 検索フィールドをタップして起動する。
-//   3. キャンセルして解除する。
-//   4. 検索中にピッカーが隠れ、解除すると元の位置に戻るかを両者で比較する。
+// How to check:
+//   1. Compare the three previews and count the positions the picker can take.
+//   2. Tap the search field to activate it.
+//   3. Cancel to dismiss it.
+//   4. Compare in both versions that the picker hides during search and returns to its place after
+//      dismissal.
 
-/// Level 4 公開 API 版: 置けるのはナビゲーションバーの外側、safeArea 下端の 1 箇所だけ。
-/// 検索中の出し入れは `UISearchControllerDelegate` を使って自前で行う。
+/// Level 4, public API version: the only possible position is outside the navigation bar, at the top of
+/// the safe area. Hiding during search is done by hand with `UISearchControllerDelegate`.
 @available(iOS 26.0, *)
 #Preview("Lv4 Public ✗") {
   makeNavigationController(
@@ -45,8 +49,8 @@ import UIKit
   )
 }
 
-/// Level 4 palette 版・下スロット: `_bottomPalette` は検索バーの直下に入る。
-/// これが Music / Photos / Mail / Fitness のフィルタと同じ位置。
+/// Level 4, palette version, bottom slot: `_bottomPalette` goes directly below the search bar, the same
+/// position as the filters in Music, Photos, Mail and Fitness.
 @available(iOS 18.0, *)
 #Preview("Lv4 Palette (bottom)") {
   makeNavigationController(
@@ -56,8 +60,8 @@ import UIKit
   )
 }
 
-/// Level 4 palette 版・上スロット: `_topPalette` はタイトルより上に入る。
-/// 公開 API ではこの位置にビューを置く手段がない。
+/// Level 4, palette version, top slot: `_topPalette` goes above the title. Public API has no way to
+/// place a view here.
 @available(iOS 18.0, *)
 #Preview("Lv4 Palette (top)") {
   makeNavigationController(
